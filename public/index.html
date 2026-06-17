@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCanteen - Campus Canteen Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar (Hidden on Login View) -->
+  <nav class="navbar" id="app-navbar" style="display: none;">
+    <a href="#dashboard" class="logo" id="logo-btn">
+      <div class="logo-icon">🍲</div>
+      <span>SmartCanteen</span>
+    </a>
+    <ul class="nav-links">
+      <li id="nav-dashboard" class="active"><a href="#dashboard">Dashboard</a></li>
+      <li id="nav-weekly"><a href="#weekly">Weekly Menu</a></li>
+      <li id="nav-preorder"><a href="#preorder">Pre-Order </a></li>
+      <li id="nav-profile"><a href="#profile">Profile </a></li>
+      <li id="nav-staff" style="display: none;"><a href="#staff">Staff Dashboard</a></li>
+    </ul>
+    <div class="nav-user-info">
+      <span class="user-badge" id="nav-user-badge">Student</span>
+      <button class="btn btn-secondary" id="logout-btn" style="padding: 8px 16px;">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Notification Toast System -->
+  <div class="notification-toast" id="meal-notification">
+    <div class="notification-icon">🔔</div>
+    <div class="notification-content">
+      <div class="notification-title" id="notification-title">New Menu Released!</div>
+      <div id="notification-msg">Today's specials are now live. Tap to view.</div>
+    </div>
+    <button class="notification-close" id="notification-close-btn">&times;</button>
+  </div>
+
+  <!-- Main View Containers -->
+  <main id="main-content">
+
+    <!-- 1. LOGIN VIEW -->
+    <section id="view-login" class="view active">
+      <div class="login-container">
+        <div class="login-card glass">
+          <div class="login-logo">
+            <div class="logo-icon" style="font-size: 2.2rem; width: 65px; height: 65px; border-radius: 18px;">🍲</div>
+          </div>
+          <h2>Welcome to SmartCanteen</h2>
+          <p>Login to pre-order meals, track allergens, and vote on menus.</p>
+
+          <div class="login-tabs">
+            <button class="login-tab active" id="tab-student" onclick="switchLoginType('student')">Student Login</button>
+            <button class="login-tab" id="tab-staff" onclick="switchLoginType('staff')">Staff Login</button>
+          </div>
+
+          <form id="login-form" onsubmit="handleLogin(event)">
+            <!-- Dynamic Form fields based on selected tab -->
+            <div class="form-group">
+              <label for="login-username" id="username-label">Student ID / Email</label>
+              <input type="text" id="login-username" placeholder="e.g., STU12345" required>
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input type="password" id="login-password" placeholder="••••••••" required>
+            </div>
+            
+            <button type="submit" class="btn login-btn">Sign In</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view">
+      <!-- Hero Header -->
+      <div class="hero">
+        <div class="hero-content">
+          <h1>Fresh. Healthy. Campus Meals.</h1>
+          <p>Browse today's curated menu, filter out allergens, and pre-order your favorite combos.</p>
+          <div class="search-box">
+            <input type="text" id="dashboard-search" placeholder="Search for dishes, ingredients..." onkeyup="filterTodayDishes()">
+            <button onclick="filterTodayDishes()">Search</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Dashboard Grid -->
+      <div class="dashboard-grid">
+        <!-- Main Food Catalog Column -->
+        <div class="main-column">
+
+          <div class="dashboard-title-row">
+            <h2>Today's Specials</h2>
+            <div class="filters">
+              <button class="filter-btn active" onclick="setDietaryFilter('all', this)">All</button>
+              <button class="filter-btn" onclick="setDietaryFilter('veg', this)">Veg Only</button>
+              <button class="filter-btn" onclick="setDietaryFilter('nonveg', this)">Non-Veg Only</button>
+              <button class="filter-btn" onclick="setDietaryFilter('vegan', this)">Vegan Only</button>
+            </div>
+          </div>
+
+          <!-- Allergen Alert Bar -->
+          <div id="allergen-warning-banner" class="preorders-box" style="display: none; background: #fffbeb; border-color: #fef3c7; color: #b45309; margin-bottom: 24px;">
+            <div style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+              ⚠️ Allergen Alert Active
+            </div>
+            <p style="font-size: 0.85rem; margin-top: 4px; color: #78350f;">
+              Based on your profile, dishes containing <span id="active-allergen-list" style="font-weight: 600;"></span> are marked with red warnings. Please review carefully before ordering.
+            </p>
+          </div>
+
+          <div class="card-container" id="today-menu-container">
+            <!-- Dynamic Cards generated by app.js -->
+          </div>
+        </div>
+
+        <!-- Sidebar Widgets Column -->
+        <div class="sidebar">
+          
+          <!-- Cart Widget -->
+          <div class="sidebar-widget glass" id="cart-widget">
+            <h3>My Cart</h3>
+            <div id="cart-container">
+              <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">Your cart is empty.</p>
+            </div>
+            <div id="cart-total" style="display: none; font-weight: bold; margin-top: 10px;">Total: ₹0</div>
+            <button id="place-order-btn" class="btn" style="display: none; width: 100%; margin-top: 10px;" onclick="placeCartOrder()">Place Order</button>
+          </div>
+
+          <!-- User Pre-orders Widget -->
+          <div class="sidebar-widget glass" id="my-preorders-widget">
+            <h3>My Active Orders</h3>
+            <div id="preorders-container">
+              <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">No active orders.</p>
+            </div>
+          </div>
+
+          <!-- Top Rated Dishes Widget -->
+          <div class="sidebar-widget glass">
+            <h3 style="color: var(--primary);">⭐ Top Rated Dishes</h3>
+            <div id="top-rated-container" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Quick Feedback/Reviews Widget -->
+          <div class="sidebar-widget glass">
+            <h3>Recent Campus Reviews</h3>
+            <div id="recent-reviews-container" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+              <p style="text-align: center; font-size: 0.85rem; color: var(--text-muted); font-style: italic;">No reviews yet.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. WEEKLY MENU VIEW -->
+    <section id="view-weekly" class="view">
+      <h2 style="margin-bottom: 10px;">Weekly Canteen Menu</h2>
+      <p style="color: var(--text-muted); margin-bottom: 30px;">Choose a day to see the full menu with prices, nutritional facts, and allergen details.</p>
+      
+      <!-- Day Selector Tabs -->
+      <div class="weekly-tabs">
+        <button class="weekly-tab active" onclick="switchWeeklyDay('Monday', this)">Monday</button>
+        <button class="weekly-tab" onclick="switchWeeklyDay('Tuesday', this)">Tuesday</button>
+        <button class="weekly-tab" onclick="switchWeeklyDay('Wednesday', this)">Wednesday</button>
+        <button class="weekly-tab" onclick="switchWeeklyDay('Thursday', this)">Thursday</button>
+        <button class="weekly-tab" onclick="switchWeeklyDay('Friday', this)">Friday</button>
+      </div>
+
+      <div class="card-container" id="weekly-menu-container">
+        <!-- Dynamic Cards generated by app.js -->
+      </div>
+    </section>
+
+    <!-- 4. PRE-ORDER COMBOS VIEW -->
+    <section id="view-preorder" class="view">
+      <h2 style="margin-bottom: 10px;">Pre-Order Meal Combos</h2>
+      <p style="color: var(--text-muted); margin-bottom: 30px;">Order special combos in advance to bypass queues and guarantee your meal. Ready for pick-up at your scheduled time.</p>
+
+      <div class="combo-grid" id="combos-container">
+        <!-- Dynamic Combos generated by app.js -->
+      </div>
+    </section>
+
+
+
+    <!-- 6. PROFILE / ALERTS VIEW -->
+    <section id="view-profile" class="view">
+      <h2 style="margin-bottom: 30px;">Profile & Preferences</h2>
+
+      <div class="profile-grid">
+        <div class="profile-sidebar">
+          <div class="profile-card glass">
+            <div class="avatar" id="profile-avatar">S</div>
+            <h3 id="profile-name">Student Account</h3>
+            <p id="profile-email" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">student@campus.edu</p>
+            <span class="user-badge" style="display: inline-block;">Regular Account</span>
+          </div>
+        </div>
+
+        <div class="profile-preferences glass">
+          <!-- Dietary Preferences -->
+          <div class="preference-section">
+            <h3>Dietary Type</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">We'll display this by default on your home page.</p>
+            <div class="filters" style="gap: 12px;">
+              <label class="checkbox-label">
+                <input type="radio" name="dietary-preference" value="all" checked onchange="saveProfilePreferences()">
+                <span>Show All Dishes</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="dietary-preference" value="veg" onchange="saveProfilePreferences()">
+                <span>Vegetarian Only</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="dietary-preference" value="nonveg" onchange="saveProfilePreferences()">
+                <span>Non-Vegetarian Only</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="dietary-preference" value="vegan" onchange="saveProfilePreferences()">
+                <span>Vegan Only</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Allergen Tracker -->
+          <div class="preference-section">
+            <h3>Allergen Alerts</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Select allergens you are sensitive to. Dishes containing these will display highly visible safety warnings.</p>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="allergen-nuts" value="nuts" onchange="saveProfilePreferences()">
+                <span>Tree Nuts / Peanuts</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="allergen-dairy" value="dairy" onchange="saveProfilePreferences()">
+                <span>Dairy / Lactose</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="allergen-gluten" value="gluten" onchange="saveProfilePreferences()">
+                <span>Gluten / Wheat</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="allergen-soy" value="soy" onchange="saveProfilePreferences()">
+                <span>Soy Products</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Notifications Setting -->
+          <div class="preference-section">
+            <h3>Meal Reminders & Alerts</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Get instant pop-up reminders and favourite dish alerts.</p>
+            <div class="checkbox-group" style="grid-template-columns: 1fr;">
+              <label class="checkbox-label">
+                <input type="checkbox" id="reminder-publish" value="publish" checked onchange="saveProfilePreferences()">
+                <span>Notify me when today's menu is updated/published</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="reminder-favourite" value="favourite" checked onchange="saveProfilePreferences()">
+                <span>Notify me when a high-rated favorite dish is available</span>
+              </label>
+            </div>
+          </div>
+          
+          <div style="text-align: right; margin-top: 10px;">
+            <span id="profile-save-status" style="color: var(--accent-green); font-size: 0.9rem; font-weight: 600; margin-right: 15px; opacity: 0; transition: var(--transition);">
+              Preferences saved!
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. STAFF PANEL VIEW -->
+    <section id="view-staff" class="view">
+      <!-- Staff Header -->
+      <div class="staff-header">
+        <div>
+          <h2 class="staff-title">Staff Dashboard</h2>
+          <p class="staff-subtitle">Manage menu, track orders, and control your canteen operations.</p>
+        </div>
+        <button class="btn" onclick="publishMenuNotification()" style="white-space: nowrap;">🔔 Publish Menu Alert</button>
+      </div>
+
+      <!-- Stats Summary Cards -->
+      <div class="staff-stats-row">
+        <div class="staff-stat-card">
+          <div class="staff-stat-icon" style="background: #ecfdf5; color: #059669;">🍽️</div>
+          <div class="staff-stat-info">
+            <span class="staff-stat-value" id="stat-total-dishes">0</span>
+            <span class="staff-stat-label">Total Dishes</span>
+          </div>
+        </div>
+        <div class="staff-stat-card">
+          <div class="staff-stat-icon" style="background: #eff6ff; color: #2563eb;">📋</div>
+          <div class="staff-stat-info">
+            <span class="staff-stat-value" id="stat-total-orders">0</span>
+            <span class="staff-stat-label">Active Orders</span>
+          </div>
+        </div>
+        <div class="staff-stat-card">
+          <div class="staff-stat-icon" style="background: #fefce8; color: #ca8a04;">🥬</div>
+          <div class="staff-stat-info">
+            <span class="staff-stat-value" id="stat-veg-count">0</span>
+            <span class="staff-stat-label">Veg Items</span>
+          </div>
+        </div>
+        <div class="staff-stat-card">
+          <div class="staff-stat-icon" style="background: #fef2f2; color: #dc2626;">🍗</div>
+          <div class="staff-stat-info">
+            <span class="staff-stat-value" id="stat-nonveg-count">0</span>
+            <span class="staff-stat-label">Non-Veg Items</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Staff Tabs -->
+      <div class="staff-tabs">
+        <button class="staff-tab active" id="stab-menu" onclick="switchStaffTab('menu')">📦 View & Delete Items</button>
+        <button class="staff-tab" id="stab-add" onclick="switchStaffTab('add')">➕ Add New Items</button>
+        <button class="staff-tab" id="stab-orders" onclick="switchStaffTab('orders')">🧾 Student Orders</button>
+      </div>
+
+      <!-- TAB CONTENT: Menu Management -->
+      <div class="staff-tab-content active" id="staff-content-menu">
+        <div class="staff-menu-toolbar">
+          <input type="text" id="staff-menu-search" placeholder="Search dishes by name..." oninput="renderStaffMenuTable()">
+          <select id="staff-menu-day-filter" onchange="renderStaffMenuTable()">
+            <option value="all">All Days</option>
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+          </select>
+        </div>
+        <div class="staff-menu-table-wrapper">
+          <table class="staff-menu-table">
+            <thead>
+              <tr>
+                <th>Dish Name</th>
+                <th>Day</th>
+                <th>Price</th>
+                <th>Calories</th>
+                <th>Type</th>
+                <th>Rating</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="staff-menu-tbody">
+              <!-- Dynamic rows from JS -->
+            </tbody>
+          </table>
+        </div>
+        <p class="staff-menu-empty" id="staff-menu-empty" style="display: none;">No dishes match your search or filter.</p>
+      </div>
+
+      <!-- TAB CONTENT: Add New Dish -->
+      <div class="staff-tab-content" id="staff-content-add">
+        <div class="staff-add-card glass">
+          <h3 style="margin-bottom: 6px;">Add a New Dish to the Menu</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px;">Fill in the details below. The dish will appear on the student portal immediately.</p>
+
+          <form id="staff-add-dish-form" onsubmit="handleStaffAddDish(event)">
+            <div class="form-group">
+              <label for="staff-dish-name">Dish Name</label>
+              <input type="text" id="staff-dish-name" placeholder="e.g., Spicy Paneer Tikka" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+              <div class="form-group">
+                <label for="staff-dish-price">Price (₹)</label>
+                <input type="number" id="staff-dish-price" step="1" min="0" placeholder="e.g., 180" required>
+              </div>
+              <div class="form-group">
+                <label for="staff-dish-calories">Calories (kcal)</label>
+                <input type="number" id="staff-dish-calories" min="0" placeholder="e.g., 420" required>
+              </div>
+              <div class="form-group">
+                <label for="staff-dish-day">Assign to Day</label>
+                <select id="staff-dish-day">
+                  <option value="Monday">Monday</option>
+                  <option value="Tuesday">Tuesday</option>
+                  <option value="Wednesday" selected>Wednesday</option>
+                  <option value="Thursday">Thursday</option>
+                  <option value="Friday">Friday</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+              <div class="form-group">
+                <label for="staff-dish-dietary">Dietary Category</label>
+                <select id="staff-dish-dietary">
+                  <option value="veg">Vegetarian</option>
+                  <option value="vegan">Vegan</option>
+                  <option value="nonveg">Non-Vegetarian</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="staff-dish-img">Dish Image URL</label>
+                <input type="text" id="staff-dish-img" placeholder="Paste image link (optional)">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Allergen Labels</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-top: 5px;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                  <input type="checkbox" id="staff-allergen-nuts" value="nuts" style="width: 16px; height: 16px;">
+                  Tree Nuts
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                  <input type="checkbox" id="staff-allergen-dairy" value="dairy" style="width: 16px; height: 16px;">
+                  Dairy
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                  <input type="checkbox" id="staff-allergen-gluten" value="gluten" style="width: 16px; height: 16px;">
+                  Gluten
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+                  <input type="checkbox" id="staff-allergen-soy" value="soy" style="width: 16px; height: 16px;">
+                  Soy
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="staff-dish-desc">Description</label>
+              <input type="text" id="staff-dish-desc" placeholder="Brief details about the ingredients..." required>
+            </div>
+
+            <div style="display: flex; gap: 15px; margin-top: 20px;">
+              <button type="submit" class="btn" style="flex: 1; justify-content: center;">✚ Add Dish to Menu</button>
+              <button type="reset" class="btn btn-secondary" style="justify-content: center;">Clear Form</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB CONTENT: Pre-Orders -->
+      <div class="staff-tab-content" id="staff-content-orders">
+        <div class="staff-orders-card glass">
+          <h3 style="margin-bottom: 6px;">Student Pre-Orders</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Review orders submitted by students and their scheduled pickup time slots.</p>
+          <div class="orders-list" id="staff-orders-container">
+            <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic; text-align: center; margin-top: 30px;">
+              No pre-orders placed yet.
+            </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews Modal -->
+    <div id="reviews-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+      <div class="glass" style="background: var(--card-bg); width: 90%; max-width: 500px; padding: 25px; border-radius: 12px; position: relative; max-height: 90vh; display: flex; flex-direction: column;">
+        <button onclick="closeReviewsModal()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text);">&times;</button>
+        <h2 id="reviews-dish-name" style="margin-bottom: 15px;">Dish Reviews</h2>
+        
+        <div id="reviews-list" style="flex: 1; overflow-y: auto; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px;">
+          <!-- Reviews will be populated here -->
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 15px;">
+          <h4 style="margin-bottom: 10px;">Leave a Review</h4>
+          <form id="add-review-form" onsubmit="submitReview(event)">
+            <input type="hidden" id="review-dish-id">
+            <div style="margin-bottom: 10px;">
+              <label style="display:block; font-size: 0.85rem; margin-bottom: 5px;">Rating (1-5)</label>
+              <select id="review-rating" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Good</option>
+                <option value="3">3 - Average</option>
+                <option value="2">2 - Poor</option>
+                <option value="1">1 - Terrible</option>
+              </select>
+            </div>
+            <div style="margin-bottom: 10px;">
+              <label style="display:block; font-size: 0.85rem; margin-bottom: 5px;">Comment (optional)</label>
+              <textarea id="review-comment" rows="3" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: none;"></textarea>
+            </div>
+            <button type="submit" class="btn" style="width: 100%; justify-content: center;">Submit Review</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 SmartCanteen Systems. Serving Fresh Health Daily.</p>
+  </footer>
+
+  <script src="app.js?v=2"></script>
+</body>
+</html>
