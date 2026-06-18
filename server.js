@@ -38,6 +38,23 @@ app.use('/api/orders', requireAuth, require('./routes/orders'));
 app.use('/api/polls', requireAuth, require('./routes/polls'));
 app.use('/api/preferences', requireAuth, require('./routes/preferences'));
 
+// Global Notification State
+let currentNotification = null;
+
+app.post('/api/notifications', requireAuth, (req, res) => {
+  if (req.session.user.role !== 'staff') return res.status(403).json({ error: 'Unauthorized' });
+  currentNotification = {
+    title: req.body.title,
+    message: req.body.message,
+    timestamp: Date.now()
+  };
+  res.json({ success: true });
+});
+
+app.get('/api/notifications', (req, res) => {
+  res.json(currentNotification || {});
+});
+
 // SPA fallback
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

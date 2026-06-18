@@ -1163,10 +1163,38 @@ async function deleteDish(dishId) {
   }
 }
 
-function publishMenuNotification() {
-  // Simulates a global socket alert or push notification
-  triggerNotification('Canteen Alert', 'Chef Manager has just published the afternoon specials! Refresh to see the new price reductions.');
+async function publishMenuNotification() {
+  try {
+    await apiFetch('/api/notifications', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Canteen Alert',
+        message: 'Chef Manager has just published the afternoon specials! Refresh to see the new price reductions.'
+      })
+    });
+    triggerNotification('Sent', 'Notification broadcasted to all active students!');
+  } catch (err) {
+    triggerNotification('Error', 'Failed to send notification');
+  }
 }
+
+let lastNotificationTime = Date.now();
+setInterval(async () => {
+  if (STATE.user && STATE.user.role === 'student' && STATE.preferences && STATE.preferences.notifications && STATE.preferences.notifications.publish) {
+    try {
+      const res = await fetch('/api/notifications');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.timestamp && data.timestamp > lastNotificationTime) {
+          lastNotificationTime = data.timestamp;
+          triggerNotification(data.title, data.message);
+        }
+      }
+    } catch (e) {
+      // ignore network errors on polling
+    }
+  }
+}, 5000);
 
 // ==========================================
 // 11. TOAST / NOTIFICATION SIMULATOR
@@ -1174,8 +1202,8 @@ function publishMenuNotification() {
 
 function triggerNotification(title, message) {
   // Check student notifications preference
-  if (STATE.user.role === 'student' && !STATE.preferences.notifications.publish) {
-    return; // User disabled notifications
+  if (STATE.user && STATE.user.role === 'student' && STATE.preferences && STATE.preferences.notifications) {
+    if (!STATE.preferences.notifications.publish) return; // User disabled notifications
   }
 
   const toast = document.getElementById('meal-notification');
