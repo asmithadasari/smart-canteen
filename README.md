@@ -93,22 +93,6 @@ npm start
 ```
 http://localhost:3000
 ```
-
----
-
-## 📸 Screenshots
-
-> Add screenshots here after running the project.
-
-Example:
-
-- Login Page
-- Home Page
-- Menu Page
-- Cart
-- Order History
-- Admin Dashboard
-
 ---
 
 ## 💡 Key Concepts Learned
